@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Dara To-Do-List - Login & To-Do List</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #1e3c72, #2a5298); min-height: 100vh; padding: 16px; display: flex; align-items: center; justify-content: center; }
+        .app, .login-container { max-width: 500px; width: 100%; margin: auto; background: white; border-radius: 32px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .header { background: #0f2b4d; color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 1.6rem; }
+        .tabs { display: flex; background: #e9ecef; }
+        .tab { flex: 1; padding: 12px; text-align: center; font-weight: bold; background: none; border: none; cursor: pointer; }
+        .tab.active { background: white; color: #1e3c72; border-bottom: 3px solid #1e3c72; }
+        .panel { display: none; padding: 20px; }
+        .panel.active { display: block; }
+        .form-group { margin-bottom: 16px; }
+        label { font-weight: 600; display: block; margin-bottom: 6px; }
+        input, button { width: 100%; padding: 12px; border-radius: 40px; border: 1px solid #ccc; font-size: 1rem; outline: none; }
+        button { background: #1e3c72; color: white; border: none; cursor: pointer; transition: 0.2s; }
+        button:hover { opacity: 0.9; }
+        .btn-outline { background: white; color: #1e3c72; border: 1px solid #1e3c72; }
+        .task-list { list-style: none; margin-top: 20px; max-height: 400px; overflow-y: auto; }
+        .task-item { background: #f8f9ff; border-radius: 24px; padding: 12px; margin-bottom: 10px; border-left: 5px solid #2a5298; }
+        .task-name { font-weight: bold; }
+        .task-deadline { font-size: 0.7rem; color: gray; }
+        .task-status { font-size: 0.7rem; margin-top: 4px; }
+        .status-done { color: green; }
+        .task-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .task-actions button { width: auto; padding: 6px 12px; font-size: 0.7rem; border-radius: 40px; }
+        .btn-done { background: #28a745; color: white; }
+        .btn-edit { background: #ffc107; }
+        .btn-delete { background: #dc3545; color: white; }
+        .profile-card { background: #eef2ff; border-radius: 24px; padding: 20px; text-align: center; margin-bottom: 20px; }
+        .avatar { width: 80px; height: 80px; border-radius: 50%; background: #1e3c72; color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 2.5rem; margin-bottom: 10px; cursor: pointer; }
+        .profile-name { font-size: 1.4rem; font-weight: bold; margin: 8px 0; }
+        .stats-grid { display: flex; justify-content: space-around; margin: 15px 0; }
+        .stat-number { font-size: 1.8rem; font-weight: bold; color: #1e3c72; }
+        .badge { background: gold; border-radius: 40px; padding: 6px 12px; display: inline-block; margin-top: 10px; }
+        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .toggle { width: 50px; height: 24px; background: #ccc; border-radius: 40px; display: inline-block; position: relative; cursor: pointer; transition: 0.2s; }
+        .toggle.active { background: #28a745; }
+        .toggle::after { content: ''; width: 20px; height: 20px; background: white; border-radius: 50%; position: absolute; top: 2px; left: 4px; transition: 0.2s; }
+        .toggle.active::after { left: 26px; }
+        .toast { position: fixed; bottom: 20px; left: 20px; right: 20px; background: #1e1e2a; color: white; padding: 12px; border-radius: 40px; text-align: center; z-index: 1000; }
+        .logout-btn { background: #dc3545; margin-top: 20px; }
+        footer { text-align: center; font-size: 0.7rem; padding: 12px; background: #f1f3f5; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+<!-- LAYAR LOGIN / REGISTER -->
+<div id="loginScreen" class="login-container">
+    <div class="header">
+        <h1>📝 Dara To-Do-List</h1>
+        <p>Login untuk melanjutkan</p>
+    </div>
+    <div class="tabs">
+        <button class="tab active" data-logintab="login">Login</button>
+        <button class="tab" data-logintab="register">Daftar</button>
+    </div>
+    <div class="panel active" id="loginPanel">
+        <div class="form-group"><label>Username</label><input type="text" id="loginUsername" placeholder="Masukkan username"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="Password"></div>
+        <button id="doLoginBtn">Login</button>
+    </div>
+    <div class="panel" id="registerPanel">
+        <div class="form-group"><label>Username</label><input type="text" id="regUsername" placeholder="Pilih username"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="regPassword" placeholder="Password"></div>
+        <div class="form-group"><label>Nama Lengkap</label><input type="text" id="regFullname" placeholder="Nama Anda"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="email@contoh.com"></div>
+        <button id="doRegisterBtn">Daftar</button>
+    </div>
+    <footer>© Kelompok 2 | Aplikasi To-Do List</footer>
+</div>
+
+<!-- LAYAR UTAMA (setelah login) -->
+<div id="mainApp" class="app hidden">
+    <div class="header">
+        <h1>✅ Dara To-Do-List</h1>
+        <p>To-Do List + Pengingat + Reward + Profil</p>
+    </div>
+    <div class="tabs">
+        <button class="tab active" data-tab="home">📋 Tugas</button>
+        <button class="tab" data-tab="profile">👤 Profil & Statistik</button>
+    </div>
+
+    <div id="homePanel" class="panel active">
+        <div class="form-group"><label>📝 Nama Tugas</label><input type="text" id="taskName" placeholder="Contoh: Belajar"></div>
+        <div class="form-group"><label>⏰ Deadline</label><input type="datetime-local" id="taskDeadline"></div>
+        <button id="addBtn" class="btn-primary">➕ Tambah</button>
+        <ul id="taskList" class="task-list"></ul>
+        <button id="clearAllBtn" style="background:#dc3545; color:white; margin-top:12px;">🗑️ Hapus Semua</button>
+    </div>
+
+    <div id="profilePanel" class="panel">
+        <div class="profile-card">
+            <div class="avatar" id="avatarBtn">👤</div>
+            <div class="profile-name" id="profileName">-</div>
+            <div class="profile-email" id="profileEmail">-</div>
+            <button id="editProfileBtn" style="background:#1e3c72; color:white; border:none; padding:8px 16px; border-radius:40px;">✏️ Edit Profil</button>
+        </div>
+        <div class="stats-grid">
+            <div><div class="stat-number" id="totalCount">0</div><div>Total Tugas</div></div>
+            <div><div class="stat-number" id="doneCount">0</div><div>Selesai</div></div>
+            <div><div class="stat-number" id="pendingCount">0</div><div>Proses</div></div>
+        </div>
+        <div style="text-align:center; margin-bottom:20px;">
+            <span class="badge" id="rewardBadge">✨ Reward: 0 kali</span>
+            <div style="margin-top:8px;"><span id="allTimeDoneBadge">🏆 Total selesai sepanjang masa: 0</span></div>
+        </div>
+        <h3>⚙️ Pengaturan</h3>
+        <div class="setting-item">
+            <span>🔔 Notifikasi deadline</span>
+            <div class="toggle" id="notifToggle"></div>
+        </div>
+        <div class="setting-item">
+            <span>🌙 Mode Gelap (demo)</span>
+            <div class="toggle" id="darkToggle"></div>
+        </div>
+        <button id="resetRewardBtn" style="background:#6c757d;">🔄 Reset Reward & Statistik</button>
+        <button id="logoutBtn" class="logout-btn">🚪 Logout</button>
+    </div>
+    <footer>Kelompok 2 | To-Do List + Login</footer>
+</div>
+<canvas id="confetti" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1000;"></canvas>
+
+<script>
+    // ======================= MANAJEMEN USER =======================
+    // Data user disimpan di localStorage dengan prefix "user_"
+    // Setiap user punya object: { username, password, fullname, email, tasks, rewardCount, allTimeCompleted, notifEnabled, darkMode }
+    function getUsers() {
+        let users = localStorage.getItem("app_users");
+        return users ? JSON.parse(users) : {};
+    }
+    function saveUsers(users) { localStorage.setItem("app_users", JSON.stringify(users)); }
+
+    let currentUser = null; // username yang login
+
+    // Fungsi untuk menyimpan data user saat ini (tasks, reward, dll)
+    function saveCurrentUserData() {
+        if(!currentUser) return;
+        let users = getUsers();
+        if(users[currentUser]) {
+            users[currentUser].tasks = tasks;
+            users[currentUser].rewardCount = rewardCount;
+            users[currentUser].allTimeCompleted = allTimeCompleted;
+            users[currentUser].fullname = userName;
+            users[currentUser].email = userEmail;
+            users[currentUser].notifEnabled = notifEnabled;
+            users[currentUser].darkMode = darkMode;
+            saveUsers(users);
+        }
+    }
+
+    function loadCurrentUserData() {
+        if(!currentUser) return;
+        let users = getUsers();
+        let data = users[currentUser];
+        if(data) {
+            tasks = data.tasks || [];
+            rewardCount = data.rewardCount || 0;
+            allTimeCompleted = data.allTimeCompleted || 0;
+            userName = data.fullname || currentUser;
+            userEmail = data.email || "";
+            notifEnabled = data.notifEnabled !== undefined ? data.notifEnabled : true;
+            darkMode = data.darkMode || false;
+        } else {
+            tasks = [];
+            rewardCount = 0;
+            allTimeCompleted = 0;
+            userName = currentUser;
+            userEmail = "";
+            notifEnabled = true;
+            darkMode = false;
+        }
+        applyDarkMode();
+        updateProfileUI();
+        renderTasks();
+        previousAll = tasks.length>0 && tasks.every(t=>t.completed);
+    }
+
+    // ======================= LOGIN / REGISTER =======================
+    function registerUser(username, password, fullname, email) {
+        let users = getUsers();
+        if(users[username]) return false;
+        users[username] = {
+            username: username,
+            password: password,
+            fullname: fullname,
+            email: email,
+            tasks: [],
+            rewardCount: 0,
+            allTimeCompleted: 0,
+            notifEnabled: true,
+            darkMode: false
+        };
+        saveUsers(users);
+        return true;
+    }
+
+    function loginUser(username, password) {
+        let users = getUsers();
+        let user = users[username];
+        if(user && user.password === password) {
+            currentUser = username;
+            loadCurrentUserData();
+            showMainApp();
+            return true;
+        }
+        return false;
+    }
+
+    function logout() {
+        saveCurrentUserData(); // simpan sebelum logout
+        currentUser = null;
+        showLoginScreen();
+    }
+
+    function showMainApp() {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        // refresh tampilan
+        renderTasks();
+        updateStats();
+        updateProfileUI();
+        applyDarkMode();
+    }
+
+    function showLoginScreen() {
+        document.getElementById('loginScreen').classList.remove('hidden');
+        document.getElementById('mainApp').classList.add('hidden');
+        // reset form
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('regUsername').value = '';
+        document.getElementById('regPassword').value = '';
+        document.getElementById('regFullname').value = '';
+        document.getElementById('regEmail').value = '';
+    }
+
+    // ======================= KODE UTAMA APLIKASI (sama seperti sebelumnya, tapi disesuaikan) =======================
+    let tasks = [];
+    let rewardCount = 0;
+    let allTimeCompleted = 0;
+    let userName = "";
+    let userEmail = "";
+    let notifEnabled = true;
+    let darkMode = false;
+
+    function applyDarkMode() {
+        if(darkMode) document.body.style.background = "#121212";
+        else document.body.style.background = "linear-gradient(135deg, #1e3c72, #2a5298)";
+        let appDiv = document.querySelector('#mainApp .app');
+        if(appDiv) {
+            appDiv.style.background = darkMode ? "#1e1e2a" : "white";
+            appDiv.style.color = darkMode ? "#eee" : "black";
+        }
+    }
+
+    function updateProfileUI() {
+        document.getElementById('profileName').innerText = userName;
+        document.getElementById('profileEmail').innerText = userEmail || "Belum diisi";
+        const avatarBtn = document.getElementById('avatarBtn');
+        if(avatarBtn) avatarBtn.innerText = userName.charAt(0).toUpperCase();
+        document.getElementById('rewardBadge').innerText = `✨ Reward: ${rewardCount} kali`;
+        document.getElementById('allTimeDoneBadge').innerHTML = `🏆 Total selesai sepanjang masa: ${allTimeCompleted}`;
+        let notifToggle = document.getElementById('notifToggle');
+        if(notifToggle) notifToggle.classList.toggle('active', notifEnabled);
+        let darkToggle = document.getElementById('darkToggle');
+        if(darkToggle) darkToggle.classList.toggle('active', darkMode);
+    }
+
+    function formatDeadline(iso) { if(!iso) return "Tanpa deadline"; return new Date(iso).toLocaleString(); }
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m=='&')return '&amp;';if(m=='<')return '&lt;';if(m=='>')return '&gt;';return m;}); }
+
+    function renderTasks() {
+        let list = document.getElementById('taskList');
+        if(!list) return;
+        list.innerHTML = '';
+        tasks.forEach(task => {
+            let li = document.createElement('li'); li.className = 'task-item';
+            li.innerHTML = `
+                <div class="task-name">${escapeHtml(task.name)}</div>
+                <div class="task-deadline">⏰ ${formatDeadline(task.deadline)}</div>
+                <div class="task-status ${task.completed ? 'status-done' : ''}">${task.completed ? '✔ Selesai' : '⏳ Belum'}</div>
+                <div class="task-actions">
+                    ${!task.completed ? `<button class="btn-done" data-id="${task.id}">✅ Selesai</button>` : ''}
+                    <button class="btn-edit" data-id="${task.id}">✏️ Edit</button>
+                    <button class="btn-delete" data-id="${task.id}">🗑️ Hapus</button>
+                </div>
+            `;
+            list.appendChild(li);
+        });
+        attachTaskEvents();
+        updateStats();
+        checkAllCompletedReward();
+    }
+
+    function attachTaskEvents() {
+        document.querySelectorAll('.btn-done').forEach(btn => btn.onclick = () => completeTask(parseInt(btn.dataset.id)));
+        document.querySelectorAll('.btn-edit').forEach(btn => btn.onclick = () => editTask(parseInt(btn.dataset.id)));
+        document.querySelectorAll('.btn-delete').forEach(btn => btn.onclick = () => deleteTask(parseInt(btn.dataset.id)));
+    }
+
+    function completeTask(id) {
+        let task = tasks.find(t=>t.id===id);
+        if(task && !task.completed) {
+            task.completed = true;
+            allTimeCompleted++;
+            saveCurrentUserData();
+            renderTasks();
+            showToast("✅ Tugas selesai! +1 prestasi sepanjang masa");
+        }
+    }
+
+    function deleteTask(id) { tasks = tasks.filter(t=>t.id!==id); saveCurrentUserData(); renderTasks(); showToast("🗑️ Dihapus"); }
+    function editTask(id) {
+        let task = tasks.find(t=>t.id===id);
+        let newName = prompt("Edit nama:", task.name);
+        if(newName && newName.trim()) task.name = newName.trim();
+        let newDeadline = prompt("Edit deadline (YYYY-MM-DDTHH:mm) atau kosongkan:", task.deadline || "");
+        if(newDeadline && newDeadline.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/)) task.deadline = newDeadline;
+        else if(newDeadline === "") task.deadline = null;
+        saveCurrentUserData(); renderTasks(); showToast("✏️ Tugas diupdate");
+    }
+    function addTask() {
+        let name = document.getElementById('taskName').value.trim();
+        let deadline = document.getElementById('taskDeadline').value;
+        if(!name) { showToast("Nama tugas tidak boleh kosong"); return; }
+        tasks.push({ id: Date.now(), name: name, deadline: deadline || null, completed: false });
+        saveCurrentUserData(); renderTasks(); document.getElementById('taskName').value = ''; document.getElementById('taskDeadline').value = '';
+        showToast("📌 Tugas ditambahkan");
+    }
+    function clearAll() { if(confirm("Hapus semua tugas?")) { tasks = []; saveCurrentUserData(); renderTasks(); showToast("Semua terhapus"); } }
+    function updateStats() {
+        let total = tasks.length, done = tasks.filter(t=>t.completed).length, pending = total-done;
+        document.getElementById('totalCount') && (document.getElementById('totalCount').innerText = total);
+        document.getElementById('doneCount') && (document.getElementById('doneCount').innerText = done);
+        document.getElementById('pendingCount') && (document.getElementById('pendingCount').innerText = pending);
+        document.getElementById('rewardBadge') && (document.getElementById('rewardBadge').innerText = `✨ Reward: ${rewardCount} kali`);
+        document.getElementById('allTimeDoneBadge') && (document.getElementById('allTimeDoneBadge').innerHTML = `🏆 Total selesai sepanjang masa: ${allTimeCompleted}`);
+    }
+    function showToast(msg) {
+        let t = document.createElement('div'); t.className = 'toast'; t.innerText = msg; document.body.appendChild(t);
+        setTimeout(() => t.remove(), 2500);
+    }
+    function startConfetti() {
+        let canvas = document.getElementById('confetti'), ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        let particles = [];
+        for(let i=0;i<100;i++) particles.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height-canvas.height, size: Math.random()*6+2, color: `hsl(${Math.random()*360},70%,60%)`, speed: Math.random()*4+2 });
+        let anim;
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            let any = false;
+            for(let p of particles) { p.y += p.speed; if(p.y < canvas.height+50) any=true; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size*0.6); }
+            if(any) anim = requestAnimationFrame(draw);
+            else { cancelAnimationFrame(anim); ctx.clearRect(0,0,canvas.width,canvas.height); }
+        }
+        draw();
+        setTimeout(() => { if(anim) cancelAnimationFrame(anim); ctx.clearRect(0,0,canvas.width,canvas.height); }, 2000);
+    }
+    let previousAll = false;
+    function checkAllCompletedReward() {
+        let all = tasks.length > 0 && tasks.every(t=>t.completed);
+        if(all && !previousAll) {
+            rewardCount++;
+            saveCurrentUserData();
+            updateStats();
+            showToast("🎉 Selamat! Semua tugas selesai! +1 Reward 🎉");
+            startConfetti();
+            if(notifEnabled && Notification.permission==="granted") new Notification("Reward!", {body:"Semua tugas selesai! Hebat!"});
+            else if(notifEnabled && Notification.permission!=="denied") Notification.requestPermission();
+        }
+        previousAll = all;
+    }
+    function resetReward() { if(confirm("Reset reward dan statistik sepanjang masa?")) { rewardCount=0; allTimeCompleted=0; saveCurrentUserData(); updateStats(); showToast("Reward dan statistik direset"); } }
+    function checkDeadlineNotifications() {
+        if(!notifEnabled) return;
+        let now = new Date();
+        tasks.forEach(task => {
+            if(task.completed || !task.deadline) return;
+            let deadline = new Date(task.deadline);
+            if(isNaN(deadline)) return;
+            let diff = deadline - now;
+            if(diff > 0 && diff <= 3600000 && !window[`notified_${task.id}`]) {
+                window[`notified_${task.id}`] = true;
+                if(Notification.permission === "granted") new Notification("⏰ Deadline Mendekat!", { body: `Tugas "${task.name}" kurang dari 1 jam lagi` });
+                showToast(`⚠️ Deadline "${task.name}" kurang dari 1 jam!`);
+            }
+        });
+    }
+    function editProfile() {
+        let newName = prompt("Masukkan nama baru:", userName);
+        if(newName && newName.trim()) userName = newName.trim();
+        let newEmail = prompt("Masukkan email baru:", userEmail);
+        if(newEmail && newEmail.trim()) userEmail = newEmail.trim();
+        saveCurrentUserData();
+        updateProfileUI();
+        showToast("Profil diperbarui");
+    }
+    function toggleNotif() { notifEnabled = !notifEnabled; saveCurrentUserData(); updateProfileUI(); showToast(notifEnabled ? "Notifikasi diaktifkan" : "Notifikasi dimatikan"); }
+    function toggleDark() { darkMode = !darkMode; applyDarkMode(); saveCurrentUserData(); updateProfileUI(); showToast(darkMode ? "Mode gelap aktif" : "Mode terang aktif"); }
+
+    // Inisialisasi event setelah login
+    function initAppEvents() {
+        document.getElementById('addBtn')?.addEventListener('click', addTask);
+        document.getElementById('clearAllBtn')?.addEventListener('click', clearAll);
+        document.getElementById('resetRewardBtn')?.addEventListener('click', resetReward);
+        document.getElementById('editProfileBtn')?.addEventListener('click', editProfile);
+        document.getElementById('notifToggle')?.addEventListener('click', toggleNotif);
+        document.getElementById('darkToggle')?.addEventListener('click', toggleDark);
+        document.getElementById('avatarBtn')?.addEventListener('click', editProfile);
+        document.getElementById('logoutBtn')?.addEventListener('click', logout);
+        setInterval(checkDeadlineNotifications, 30000);
+        if(Notification.permission === "default") Notification.requestPermission();
+
+        // Tab switching
+        document.querySelectorAll('#mainApp .tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#mainApp .tab').forEach(b=>b.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById('homePanel').classList.toggle('active', btn.dataset.tab === 'home');
+                document.getElementById('profilePanel').classList.toggle('active', btn.dataset.tab === 'profile');
+                if(btn.dataset.tab === 'profile') updateStats();
+            });
+        });
+    }
+
+    // ======================= LOGIN & REGISTER HANDLER =======================
+    document.getElementById('doLoginBtn').addEventListener('click', () => {
+        let user = document.getElementById('loginUsername').value.trim();
+        let pass = document.getElementById('loginPassword').value;
+        if(!user || !pass) { showToast("Isi username dan password"); return; }
+        if(loginUser(user, pass)) {
+            showToast("Login berhasil");
+            initAppEvents();
+        } else {
+            showToast("Username atau password salah");
+        }
+    });
+
+    document.getElementById('doRegisterBtn').addEventListener('click', () => {
+        let user = document.getElementById('regUsername').value.trim();
+        let pass = document.getElementById('regPassword').value;
+        let full = document.getElementById('regFullname').value.trim();
+        let email = document.getElementById('regEmail').value.trim();
+        if(!user || !pass) { showToast("Username dan password wajib diisi"); return; }
+        if(registerUser(user, pass, full, email)) {
+            showToast("Registrasi berhasil, silakan login");
+            // beralih ke tab login
+            document.querySelector('[data-logintab="login"]').click();
+        } else {
+            showToast("Username sudah terdaftar");
+        }
+    });
+
+    // Tab login/register
+    document.querySelectorAll('[data-logintab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-logintab]').forEach(b=>b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('loginPanel').classList.toggle('active', btn.dataset.logintab === 'login');
+            document.getElementById('registerPanel').classList.toggle('active', btn.dataset.logintab === 'register');
+        });
+    });
+
+    // Sembunyikan main app, tampilkan login screen (belum login)
+    showLoginScreen();
+</script>
+</body>
+</html>
